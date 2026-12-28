@@ -91,6 +91,10 @@ This prints the MAE, RMSE and R² on the validation split for three predictors: 
 
 For reference, the [EchoNet-Dynamic paper](https://www.nature.com/articles/s41586-020-2145-8) reports a test MAE of 4.1, averaging over every heartbeat in the video.
 
+## Trained model
+
+The model behind the results above is in [release v0.1](https://github.com/fairuzfaiyaz/echo-ejection-fraction/releases/tag/v0.1). Download `best.pt` into `runs/ef/` to evaluate it without training. It is for non-commercial research only, like the dataset it was trained on.
+
 ## How it works
 
 ![Video, clips, R(2+1)D-18, average over clips, ejection fraction](docs/pipeline.svg)

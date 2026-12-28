@@ -1,120 +1,106 @@
-# Heart pumping strength from ultrasound video
+![Heart pumping strength from ultrasound video: 5.03 points average error on 1,288 validation videos, about 12 hours to train](docs/figures/banner.svg)
 
-A 3D video CNN watches an echocardiogram of a beating heart and estimates its **ejection fraction (EF)**: the share of blood the left ventricle pumps out with each beat, as a percentage.
+Doctors measure how strongly a heart pumps with a number called the **ejection fraction (EF)**: the percentage of blood that leaves the left ventricle with each beat. This project trains a video network to estimate it straight from an ultrasound video.
 
-![Two simulated beating hearts, one with an EF of 60% and one with an EF of 25%](docs/hearts.gif)
+- **It beats the baseline clearly:** the average error is **5.03 EF points** on 1,288 validation videos. Always guessing the average EF gives 9.18.
+- **It watches motion, not pictures:** the network reads 32 frames at a time and averages its guesses from five parts of the video.
+- **Trained at home:** 15 epochs took about 12 hours on one 4 GB GTX 1650.
 
-*Simulated animation. The dataset's terms do not allow sharing patient scans.*
+The separate test videos have not been used yet, so these are validation results. This is a research and portfolio project, not a medical device.
 
-| | |
-|---|---|
-| Task | Regression from video to one number |
-| Data | [EchoNet-Dynamic](https://echonet.github.io/dynamic/), 10,030 echocardiogram videos from Stanford |
-| Model | R(2+1)D-18 pretrained on Kinetics-400, with one output |
-| Metric | Mean absolute error (MAE) in EF percentage points |
-| Hardware target | One 4 GB GPU (GTX 1650) |
+[What EF means](#what-ef-means) · [How it works](#how-it-works) · [Results](#results) · [Training](#training) · [Limits](#limits) · [Run it](#run-it)
 
-## Results so far
+## What EF means
 
-Validation split, 1,288 videos:
-
-| | MAE (EF points) | 95% interval | RMSE | R² |
-|---|---|---|---|---|
-| Always predicting the average training EF | 9.18 | 8.76 to 9.65 | 12.31 | 0.00 |
-| This model, one clip per video | 5.16 | 4.89 to 5.41 | 6.94 | 0.68 |
-| This model, average of 5 clips per video | **5.03** | 4.77 to 5.27 | 6.75 | 0.70 |
-
-![Validation error by epoch: it falls from 6.43 to a best of 5.04, against 9.18 for always guessing the average](docs/training.svg)
-
-The model is the best of 15 epochs, chosen on the same validation videos, so its score may be slightly optimistic. The test split has not been used yet. Training took about 12 hours on a GTX 1650 with 4 GB. The numbers behind the chart are in [training_log.csv](results/training_log.csv).
-
-This is a learning project, not a medical device.
-
-## Setup
-
-Needs Python 3.11 or newer.
-
-```bash
-git clone https://github.com/fairuzfaiyaz/echo-ejection-fraction
-cd echo-ejection-fraction
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-source .venv/bin/activate       # Linux
-```
-
-On **Windows**, install the CUDA build of PyTorch first, because the default one cannot use the GPU:
-
-```bash
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu132
-```
-
-If that address stops working, take the current command from [pytorch.org](https://pytorch.org/get-started/locally/). Then, on either system:
-
-```bash
-pip install -r requirements.txt
-python -m echo_ef.check_gpu
-```
-
-`check_gpu` needs no data. It tries several batch sizes and reports which ones fit on the GPU and roughly how long an epoch will take.
-
-## Data
-
-Request access from the [EchoNet-Dynamic page](https://echonet.github.io/dynamic/) and extract the zip. `--data` is the folder that contains `FileList.csv` and `Videos/`.
-
-The terms of use allow personal, non-commercial research and forbid sharing any part of the data. The `.gitignore` keeps videos, CSV files, model weights and predictions out of this repository.
-
-To try the code without the real data, make a small fake dataset of beating ellipses:
-
-```bash
-python -m echo_ef.synthetic --out synthetic_data
-python -m echo_ef.train --data synthetic_data --out runs/trial --epochs 1
-```
-
-## Train
-
-Start with a short trial on 200 videos per split, then run the full training:
-
-```bash
-python -m echo_ef.train --data path/to/EchoNet-Dynamic --out runs/trial --limit 200 --epochs 2
-python -m echo_ef.train --data path/to/EchoNet-Dynamic --out runs/ef --epochs 15 --lr-step 6
-```
-
-The second command gave the results above, at about 50 minutes per epoch on a GTX 1650. A checkpoint is saved after every epoch, so you can stop at any time and continue later with the same command plus `--resume`. If the GPU runs out of memory, add `--grad-checkpoint`, or use `--micro-batch 1`.
-
-## Evaluate
-
-```bash
-python -m echo_ef.evaluate --data path/to/EchoNet-Dynamic --checkpoint runs/ef/best.pt
-```
-
-This prints the MAE, RMSE and R² on the validation split for three predictors: the average of 5 clips per video, a single clip, and a baseline that always answers with the average training EF. Add `--split test` once, after all choices are final.
-
-For reference, the [EchoNet-Dynamic paper](https://www.nature.com/articles/s41586-020-2145-8) reports a test MAE of 4.1, averaging over every heartbeat in the video.
-
-## Trained model
-
-The model behind the results above is in [release v0.1](https://github.com/fairuzfaiyaz/echo-ejection-fraction/releases/tag/v0.1). Download `best.pt` into `runs/ef/` to evaluate it without training. It is for non-commercial research only, like the dataset it was trained on.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/what-is-ef-dark.svg">
+  <img src="docs/figures/what-is-ef-light.svg" width="100%" alt="Two beating hearts. One empties from 100 to 40 ml with each beat, an EF of 60%. The other only empties from 100 to 75 ml, an EF of 25%.">
+</picture>
 
 ## How it works
 
-![Video, clips, R(2+1)D-18, average over clips, ejection fraction](docs/pipeline.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/pipeline-dark.svg">
+  <img src="docs/figures/pipeline-light.svg" width="100%" alt="A heart video is cut into five clips of 32 frames. R(2+1)D-18 guesses the EF for each clip, and the five guesses are averaged into one.">
+</picture>
 
-1. **Clips.** Training sees 32 frames, every second one, from a new random start each epoch. Short videos are padded with black frames.
-2. **Normalization.** Each color channel is standardized with the mean and standard deviation of 128 training videos.
-3. **Augmentation.** Each clip is shifted by up to 12 pixels, as in the paper's code.
-4. **Loss.** Mean squared error on EF. The output starts at the average training EF, and gradients are clipped, because without clipping the network got stuck at predicting the average.
-5. **Model selection.** The epoch with the lowest validation MAE is kept. Test videos are never read during training.
+The network is R(2+1)D-18. It first learned to recognize actions in everyday videos (Kinetics-400), and its last layer is replaced with a single output for EF. During training it sees a different random part of each video every epoch, shifted by up to 12 pixels, so it never sees exactly the same clip twice.
 
-**Fitting in 4 GB.** Two clips go through the GPU at a time, and gradients are added up over 10 such batches before each update, which gives the same update as a batch of 20. For that to hold, batch normalization keeps its pretrained statistics instead of estimating them from two clips. This, the clipping and the higher learning rate differ from the paper's training. Half precision (`--amp`) is off by default because some GTX 16-series cards [produce NaN with it](https://github.com/pytorch/pytorch/issues/58123).
+## Results
 
-## Figures
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/results-dark.svg">
+  <img src="docs/figures/results-light.svg" width="100%" alt="Average error in EF points: always guessing the average 9.18, one clip per video 5.16, average of five clips 5.03.">
+</picture>
 
-`python scripts/make_figures.py` redraws the figures on this page.
+| On 1,288 validation videos | Average error | 95% interval | RMSE | R² |
+|---|---|---|---|---|
+| Always guess the average | 9.18 | 8.76 to 9.65 | 12.31 | 0.00 |
+| One clip per video | 5.16 | 4.89 to 5.41 | 6.94 | 0.68 |
+| **Average of 5 clips** | **5.03** | **4.77 to 5.27** | **6.75** | **0.70** |
 
-## Tests
+**For comparison,** the [EchoNet-Dynamic paper](https://www.nature.com/articles/s41586-020-2145-8) reports 4.1 on the test videos, averaging over every heartbeat. That is a different set of videos, so the two numbers can't be compared directly yet.
 
-```bash
-python -m pytest
+## Training
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/training-dark.svg">
+  <img src="docs/figures/training-light.svg" width="100%" alt="Validation error falls from 6.43 in the first epoch to a best of 5.04 in epoch 12, and stays level after epoch 10.">
+</picture>
+
+**Fitting in 4 GB.** Only two clips fit comfortably on the graphics card at once. Gradients from ten such pairs are added up before each update, which gives the same update as a batch of 20. For that to hold, batch normalization keeps its pretrained statistics.
+
+**What went wrong first.** With the paper's learning rate and that frozen normalization, the network got stuck guessing the average in small trials. Scaling the target and limiting the size of each update fixed it.
+
+Each epoch took about 50 minutes. The numbers for every epoch are in [training_log.csv](results/training_log.csv).
+
+## Limits
+
+- **No test score yet.** The best epoch was chosen on the same validation videos, so 5.03 may be slightly optimistic.
+- **One training run.** The intervals cover which videos were held out, not the luck of a single run.
+- **One hospital system.** All videos come from Stanford. The model hasn't been tried on videos from anywhere else.
+
+## Run it
+
+Needs Python 3.11 to 3.14 and, for training, an NVIDIA graphics card. In PowerShell on Windows:
+
+```powershell
+git clone https://github.com/fairuzfaiyaz/echo-ejection-fraction
+cd echo-ejection-fraction
+python -m venv .venv
+.venv\Scripts\python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu132
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m echo_ef.check_gpu
 ```
 
-The tests use generated videos, so they need neither the dataset nor a GPU.
+On Linux, use `.venv/bin/python` instead. The last command shows which settings fit your graphics card and how long an epoch will take.
+
+**Get the data.** Request access on the [EchoNet-Dynamic page](https://echonet.github.io/dynamic/) and extract the zip to `data\EchoNet-Dynamic`, so that `FileList.csv` and `Videos` are directly inside it. To try the code without it, make a small fake dataset with `python -m echo_ef.synthetic --out synthetic_data`.
+
+**Train and evaluate:**
+
+```powershell
+.venv\Scripts\python -m echo_ef.train --data "data\EchoNet-Dynamic" --out runs/ef --epochs 15 --lr-step 6
+.venv\Scripts\python -m echo_ef.evaluate --data "data\EchoNet-Dynamic" --checkpoint runs/ef/best.pt
+```
+
+Training saves after every epoch. Add `--resume` to continue a stopped run, or `--grad-checkpoint` if memory runs out. Half precision (`--amp`) is off because some GTX 16-series cards [produce NaN with it](https://github.com/pytorch/pytorch/issues/58123).
+
+**Skip the training:** download `best.pt` from [release v0.1](https://github.com/fairuzfaiyaz/echo-ejection-fraction/releases/tag/v0.1) into `runs/ef/` and run the second command.
+
+| File | What it does |
+|---|---|
+| `echo_ef/data.py` | Reads the videos, cuts clips and checks the dataset |
+| `echo_ef/model.py` | The network |
+| `echo_ef/train.py`, `echo_ef/engine.py` | Training, prediction and metrics |
+| `echo_ef/evaluate.py` | Scores a trained model |
+| `echo_ef/check_gpu.py` | Finds settings that fit your graphics card |
+| `echo_ef/synthetic.py` | Makes fake heart videos for trying the code |
+| `scripts/make_figures.py` | Draws the animated figures on this page |
+| `tests/` | 24 tests that need no dataset or graphics card (`python -m pytest`) |
+
+## Data credit and terms
+
+The videos come from Stanford's [EchoNet-Dynamic](https://echonet.github.io/dynamic/) dataset: 10,030 heart ultrasounds, each from a different patient. The dataset isn't included here. Its terms allow personal, non-commercial research and forbid sharing the data. The trained model is for non-commercial research only as well.
+
+> Ouyang D, He B, Ghorbani A, et al. Video-based AI for beat-to-beat assessment of cardiac function. *Nature* 2020; 580:252-256.

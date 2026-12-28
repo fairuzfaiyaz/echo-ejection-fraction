@@ -17,6 +17,12 @@ The separate test videos have not been used yet, so these are validation results
   <img src="docs/figures/what-is-ef-light.svg" width="100%" alt="Two beating hearts. One empties from 100 to 40 ml with each beat, an EF of 60%. The other only empties from 100 to 75 ml, an EF of 25%.">
 </picture>
 
+A real ultrasound shows the same view. The left ventricle is the large dark chamber at the upper right:
+
+<img src="docs/figures/real-scan.gif" width="480" alt="Real ultrasound of a beating heart, showing all four chambers">
+
+*[Heart ultrasound](https://commons.wikimedia.org/wiki/File:Ultrasound_of_human_heart_apical_4-cahmber_view.gif) by Fruehaufsteher2, Wikimedia Commons, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), unchanged. It is not from the dataset used here.*
+
 ## How it works
 
 <picture>

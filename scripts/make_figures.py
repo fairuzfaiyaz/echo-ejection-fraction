@@ -2,14 +2,19 @@
 
     python scripts/make_figures.py
 
-The charts read the CSV files in results/. The hearts are drawings, not patient scans.
+The charts read the CSV files in results/. The heart is docs/figures/real-scan.gif, an openly
+licensed ultrasound from Wikimedia Commons (credit in the README), not a dataset video.
 Animation is plain CSS, which GitHub plays inside images, and stops for readers who have
 asked their system for reduced motion.
 """
 
+import base64
 import csv
+import io
 import math
 from pathlib import Path
+
+from PIL import Image, ImageSequence
 
 ROOT = Path(__file__).resolve().parent.parent
 FIGURES = ROOT / "docs" / "figures"
@@ -50,79 +55,68 @@ def document(width, height, label, css, body):
 
 # ---------------------------------------------------------------- the heart
 
-
-def heart_css(name, ef):
-    """The ventricles shrink and the atria fill, then the reverse."""
-    smallest = (1 - ef / 100) ** (1 / 3)  # volume scales with the cube of the length
-    wave = f"animation-duration:{BEAT}s;animation-iteration-count:infinite;animation-timing-function:ease-in-out;"
-    atria = 1 + (1 - smallest) * 0.55
-    swing = 34 + 60 * (1 - smallest)
-    return f"""
-.{name}-v {{ transform-origin: 32px 212px; animation-name: {name}-v; {wave} }}
-.{name}-r {{ transform-origin: -46px 212px; animation-name: {name}-v; {wave} }}
-.{name}-a {{ transform-origin: 38px 224px; animation-name: {name}-a; {wave} }}
-.{name}-b {{ transform-origin: -44px 224px; animation-name: {name}-a; {wave} }}
-.{name}-l {{ animation-name: {name}-l; {wave} }}
-.{name}-m {{ animation-name: {name}-m; {wave} }}
-@keyframes {name}-v {{ 0%, 12%, 100% {{ transform: scale(1); }} 45% {{ transform: scale({smallest:.3f}); }} }}
-@keyframes {name}-a {{ 0%, 12%, 100% {{ transform: scale({2 - atria:.3f}); }} 45% {{ transform: scale({atria:.3f}); }} }}
-@keyframes {name}-l {{ 0%, 48% {{ transform: rotate(0); }} 62%, 82% {{ transform: rotate(-{swing:.0f}deg); }}
-  100% {{ transform: rotate(0); }} }}
-@keyframes {name}-m {{ 0%, 48% {{ transform: rotate(0); }} 62%, 82% {{ transform: rotate({swing:.0f}deg); }}
-  100% {{ transform: rotate(0); }} }}"""
+# Where the fan of the ultrasound sits in the GIF. Everything outside it (logo, scale) is cut off.
+CROP = (44, 10, 278, 210)
+WIDTH, HEIGHT = CROP[2] - CROP[0], CROP[3] - CROP[1]
+APEX, RADIUS, HALF_ANGLE = (117, 3), 193, 36.5
 
 
-LEFT_VENTRICLE = "M34 64 C62 66 82 120 80 172 C79 194 76 206 70 212 L4 212 C-2 196 -2 160 4 124 C10 88 20 64 34 64 Z"
-RIGHT_VENTRICLE = "M-20 104 C-14 130 -16 180 -14 212 L-70 212 C-84 190 -74 150 -52 124 C-40 110 -26 100 -20 104 Z"
-LEFT_ATRIUM = "M8 224 L68 224 C84 240 82 286 60 298 C40 306 16 302 6 288 C-2 272 0 240 8 224 Z"
-RIGHT_ATRIUM = "M-70 224 L-18 224 C-10 242 -12 278 -26 290 C-46 300 -72 292 -80 272 C-84 252 -80 236 -70 224 Z"
+def scan_sprite():
+    """All frames of the GIF stacked into one picture, which the figures scroll through.
 
-
-def fan(radius, half_angle=39):
-    dx, dy = radius * math.sin(math.radians(half_angle)), radius * math.cos(math.radians(half_angle))
-    return f"M0 0 L{dx:.1f} {dy:.1f} A{radius} {radius} 0 0 1 {-dx:.1f} {dy:.1f} Z"
-
-
-def heart(name, place, texture=True):
-    """A four-chamber view as ultrasound shows it: apex on top, left ventricle on the right."""
-    cavity = 'fill="#050a14"'
-    leaflet = 'fill="none" stroke="#dcebff" stroke-width="3.5" stroke-linecap="round"'
-    speckle = f'<path d="{fan(335)}" filter="url(#{name}-speckle)" opacity="0.55"/>' if texture else ""
-    halo = "".join(
-        f'<g class="{name}-{c}"><path d="{d}"/></g>'
-        for c, d in [("v", LEFT_VENTRICLE), ("r", RIGHT_VENTRICLE), ("a", LEFT_ATRIUM), ("b", RIGHT_ATRIUM)]
+    Returns the SVG definitions and the number of frames.
+    """
+    with Image.open(FIGURES / "real-scan.gif") as gif:
+        frames = [frame.convert("L").crop(CROP) for frame in ImageSequence.Iterator(gif)]
+    sheet = Image.new("L", (WIDTH, HEIGHT * len(frames)))
+    for i, frame in enumerate(frames):
+        sheet.paste(frame, (0, i * HEIGHT))
+    data = io.BytesIO()
+    sheet.save(data, "JPEG", quality=82)
+    dx = RADIUS * math.sin(math.radians(HALF_ANGLE))
+    dy = RADIUS * math.cos(math.radians(HALF_ANGLE))
+    x, y = APEX
+    fan = f"M{x} {y} L{x + dx:.1f} {y + dy:.1f} A{RADIUS} {RADIUS} 0 0 1 {x - dx:.1f} {y + dy:.1f} Z"
+    definitions = (
+        f'<defs><image id="scan" width="{WIDTH}" height="{sheet.height}" '
+        f'href="data:image/jpeg;base64,{base64.b64encode(data.getvalue()).decode()}"/>'
+        f'<clipPath id="fan"><path d="{fan}"/></clipPath></defs>'
     )
-    return f"""<defs>
-<clipPath id="{name}-fan"><path d="{fan(335)}"/></clipPath>
-<radialGradient id="{name}-tissue" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="335">
-<stop offset="0" stop-color="#6d8db5"/><stop offset="0.55" stop-color="#35506f"/><stop offset="1" stop-color="#14233a"/>
-</radialGradient>
-<filter id="{name}-speckle" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise"
- baseFrequency="0.10 0.22" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 0.75  0 0 0 0 0.87  0 0 0 0 1
- 2.6 0 0 0 -1.05"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-<filter id="{name}-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>
-</defs>
-<g transform="{place}"><g clip-path="url(#{name}-fan)">
-<path d="{fan(335)}" fill="url(#{name}-tissue)"/>{speckle}
-<g fill="none" stroke="#a9c9f0" stroke-width="17" stroke-linejoin="round" opacity="0.5" filter="url(#{name}-soft)">{halo}</g>
-<g {cavity} filter="url(#{name}-soft)">{halo}</g>
-<g class="{name}-v"><path d="{LEFT_VENTRICLE}" fill="#338ced" fill-opacity="0.16" stroke="#6db3ff" stroke-width="3"/></g>
-<g transform="translate(4 216)"><path class="{name}-m" d="M0 0 Q16 -1 31 6" {leaflet}/></g>
-<g transform="translate(72 216)"><path class="{name}-l" d="M0 0 Q-18 -1 -35 6" {leaflet}/></g>
-<g transform="translate(-72 216)"><path class="{name}-m" d="M0 0 Q14 -1 27 5" {leaflet}/></g>
-<g transform="translate(-16 216)"><path class="{name}-l" d="M0 0 Q-14 -1 -27 5" {leaflet}/></g>
-</g></g>"""
+    return definitions, len(frames)
+
+
+def scan_css(frames):
+    return f"""
+.scan {{ animation: scan {BEAT}s steps({frames}) infinite; }}
+@keyframes scan {{ to {{ transform: translateY(-{frames * HEIGHT}px); }} }}"""
+
+
+def beating_scan(x, y, height):
+    """The moving ultrasound, `height` pixels tall."""
+    return (
+        f'<g transform="translate({x} {y}) scale({height / HEIGHT:.4f})"><g clip-path="url(#fan)">'
+        f'<use class="scan" href="#scan"/></g></g>'
+    )
+
+
+def scan_frame(x, y, width, height, frame):
+    """A still, narrow cut through the left side of the heart, like a frame on a film strip."""
+    cut = 180 * width / height
+    return (
+        f'<svg x="{x}" y="{y}" width="{width}" height="{height}" '
+        f'viewBox="{126 - cut / 2:.1f} {frame * HEIGHT + 12} {cut:.1f} 180"><use href="#scan"/></svg>'
+    )
 
 
 # ---------------------------------------------------------------- figures
 
 
-def banner(results):
+def banner(results, scan, frames):
     best = results[-1]
     width_per_beat = 170
     wave = "h52 q8 -13 16 0 h12 l5 7 l9 -58 l10 74 l7 -23 h16 q14 -24 28 0 h15"
     trace = f"M-{width_per_beat} 0" + wave * 6
-    css = heart_css("b", 60) + f"""
+    css = scan_css(frames) + f"""
 .ecg {{ animation: ecg {BEAT}s linear infinite; }}
 @keyframes ecg {{ to {{ transform: translateX(-{width_per_beat}px); }} }}"""
     stats = [
@@ -137,7 +131,7 @@ def banner(results):
 <stop offset="0.85" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <mask id="ends"><rect x="72" y="310" width="730" height="110" fill="url(#fade)"/></mask></defs>
 <g clip-path="url(#card)"><rect width="1280" height="420" fill="url(#bg)"/>
-{heart("b", "translate(1015 22) scale(1.13)")}
+{scan}{beating_scan(802, 14, 392)}
 {text(72, 118, "Heart pumping strength", 50, "#ffffff", weight=700)}
 {text(72, 160, "A neural network that watches a heart ultrasound and estimates", 21, "#b9c8df")}
 {text(72, 189, "how much blood each beat pumps out. Trained on a 4 GB graphics card.", 21, "#b9c8df")}
@@ -150,39 +144,41 @@ def banner(results):
     return document(1280, 420, label, css, body)
 
 
-def explainer(t):
-    """What EF means: a strong and a weak heart, each with the blood it holds."""
-    css, body = "", text(20, 32, "EF is the share of blood pumped out with each beat", 20, t["ink"], weight=600)
+def explainer(t, scan, frames):
+    """What EF means: a real heart, and the blood two example hearts pump out."""
+    css = scan_css(frames)
+    body = text(20, 32, "EF is the share of blood pumped out with each beat", 20, t["ink"], weight=600)
+    body += f"""{scan}<rect x="20" y="54" width="330" height="270" rx="12" fill="#000"/>
+{beating_scan(38, 62, 254)}
+<path d="M264 98L228 150" stroke="#8cc4ff" stroke-width="2"/><circle cx="228" cy="150" r="4" fill="#8cc4ff"/>
+{text(254, 88, "Left ventricle", 14, "#ffffff", weight=600)}"""
     for i, (ef, name) in enumerate([(60, "Healthy pump"), (25, "Weak pump")]):
-        left, key = 20 + i * 530, "sw"[i]
-        remaining = 100 - ef
-        css += heart_css(key, ef) + f"""
-.{key}-level {{ transform-origin: 0 282px; animation: {key}-level {BEAT}s ease-in-out infinite; }}
-@keyframes {key}-level {{ 0%, 12%, 100% {{ transform: scaleY(1); }} 45% {{ transform: scaleY({remaining / 100}); }} }}"""
-        body += f"""<g transform="translate({left} 54)">
-<defs><clipPath id="{key}-tile"><rect width="250" height="250" rx="12"/></clipPath></defs>
-<g clip-path="url(#{key}-tile)"><rect width="250" height="250" fill="#050a14"/>
-{heart(key, "translate(125 6) scale(0.71)")}</g></g>
-<rect x="{left + 272}" y="82" width="34" height="200" rx="6" fill="{t["box"]}" stroke="{t["edge"]}"/>
-<g class="{key}-level"><rect x="{left + 272}" y="82" width="34" height="200" rx="6" fill="{t["blue"]}"/></g>
-{text(left + 322, 90, "100 ml when full", 15, t["muted"])}
-{text(left + 322, 282 - 2 * remaining + 5, f"{remaining} ml after the squeeze", 15, t["muted"])}"""
-        middle = 190 if ef == 60 else 232
-        body += text(left + 322, middle + (0 if ef == 25 else -50), f"EF {ef}%", 30, t["ink"], weight=700)
-        body += text(left + 322, middle + (22 if ef == 25 else -28), name, 15, t["muted"])
-    body += text(20, 330, "Drawings with example volumes, not patient scans.", 13, t["muted"])
-    label = "Two beating hearts. One empties from 100 to 40 ml, an EF of 60%. The other from 100 to 75 ml, an EF of 25%."
-    return document(1060, 344, label, css, body)
+        left, remaining = 400 + i * 310, 100 - ef
+        css += f"""
+.level{i} {{ transform-origin: 0 324px; animation: level{i} {BEAT}s ease-in-out infinite; }}
+@keyframes level{i} {{ 0%, 12%, 100% {{ transform: scaleY(1); }} 45% {{ transform: scaleY({remaining / 100}); }} }}"""
+        body += f"""{text(left, 82, f"EF {ef}%", 30, t["ink"], weight=700)}
+{text(left, 105, name, 15, t["muted"])}
+<rect x="{left}" y="124" width="54" height="200" rx="6" fill="{t["box"]}" stroke="{t["edge"]}"/>
+<g class="level{i}"><rect x="{left}" y="124" width="54" height="200" rx="6" fill="{t["blue"]}"/></g>
+{text(left + 70, 138, "100 ml when full", 15, t["muted"])}
+{text(left + 70, 324 - 2 * remaining + 5, f"{remaining} ml after the squeeze", 15, t["muted"])}"""
+    body += text(20, 350, "Real ultrasound. The volumes are examples, not measured from this heart.", 13, t["muted"])
+    label = (
+        "A real ultrasound of a beating heart with the left ventricle marked. A healthy example empties from 100 "
+        "to 40 ml, an EF of 60%. A weak one from 100 to 75 ml, an EF of 25%."
+    )
+    return document(1000, 364, label, css, body)
 
 
-def pipeline(t):
+def pipeline(t, scan, frames):
     cycle = 6
-    css = heart_css("p", 58) + f"""
+    css = scan_css(frames) + f"""
 .window {{ animation: window {cycle}s infinite; }}
 .guess, .pulse, .dot, .needle {{ animation-duration: {cycle}s; animation-iteration-count: infinite; }}
-@keyframes window {{ 0%, 13% {{ transform: translateX(0); }} 17%, 30% {{ transform: translateX(28px); }}
- 34%, 47% {{ transform: translateX(56px); }} 51%, 64% {{ transform: translateX(84px); }}
- 68%, 96% {{ transform: translateX(112px); }} 100% {{ transform: translateX(0); }} }}
+@keyframes window {{ 0%, 13% {{ transform: translateX(0); }} 17%, 30% {{ transform: translateX(24px); }}
+ 34%, 47% {{ transform: translateX(48px); }} 51%, 64% {{ transform: translateX(72px); }}
+ 68%, 96% {{ transform: translateX(96px); }} 100% {{ transform: translateX(0); }} }}
 .pulse {{ animation-name: pulse; animation-duration: {cycle * 0.17:.2f}s; }}
 @keyframes pulse {{ 0%, 60%, 100% {{ fill: {t["blue"]}; }} 25% {{ fill: #8cc4ff; }} }}
 .dot {{ animation-name: dot; animation-duration: {cycle * 0.17:.2f}s; animation-timing-function: linear; }}
@@ -190,18 +186,13 @@ def pipeline(t):
  100% {{ transform: translateX(34px); opacity: 0; }} }}
 .needle {{ animation-name: needle; }}
 @keyframes needle {{ 0% {{ stroke-dashoffset: 58; }} 76%, 97% {{ stroke-dashoffset: 0; }} 100% {{ stroke-dashoffset: 58; }} }}"""
-    body = f"""<defs><clipPath id="tile"><rect width="130" height="130" rx="10"/></clipPath></defs>
-<g transform="translate(16 30)"><g clip-path="url(#tile)"><rect width="130" height="130" fill="#050a14"/>
-{heart("p", "translate(65 2) scale(0.375)", texture=False)}</g></g>"""
+    body = f"""{scan}<rect x="16" y="30" width="130" height="130" rx="10" fill="#000"/>
+{beating_scan(15, 39, 112)}"""
 
     # The film strip, with a window that moves to each of the five clips.
-    for i in range(12):
-        x, squeeze = 204 + i * 14, 0.80 + 0.20 * math.cos(2 * math.pi * i / 6)
-        body += (
-            f'<rect x="{x}" y="62" width="12" height="66" rx="2" fill="#0b1526"/>'
-            f'<ellipse cx="{x + 6}" cy="95" rx="{3.6 * squeeze:.2f}" ry="{19 * squeeze:.2f}" fill="#6db3ff"/>'
-        )
-    body += f'<rect class="window" x="201" y="55" width="60" height="80" rx="6" fill="{t["blue"]}" fill-opacity="0.22" stroke="{t["blue"]}" stroke-width="3"/>'
+    for i in range(7):
+        body += scan_frame(204 + i * 24, 61, 22, 68, i * 3 % frames)
+    body += f'<rect class="window" x="201" y="55" width="76" height="80" rx="6" fill="{t["blue"]}" fill-opacity="0.22" stroke="{t["blue"]}" stroke-width="3"/>'
 
     for i, (w, h) in enumerate([(10, 120), (13, 100), (17, 82), (22, 64), (30, 46)]):
         x = 436 + sum([10, 13, 17, 22, 30][:i]) + 7 * i
@@ -315,12 +306,12 @@ def results_chart(t, results):
 
 
 def main():
-    FIGURES.mkdir(parents=True, exist_ok=True)
     results, log = read("validation.csv"), read("training_log.csv")
-    figures = {"banner": banner(results)}
+    scan = scan_sprite()
+    figures = {"banner": banner(results, *scan)}
     for mode, theme in THEMES.items():
-        figures[f"what-is-ef-{mode}"] = explainer(theme)
-        figures[f"pipeline-{mode}"] = pipeline(theme)
+        figures[f"what-is-ef-{mode}"] = explainer(theme, *scan)
+        figures[f"pipeline-{mode}"] = pipeline(theme, *scan)
         figures[f"training-{mode}"] = training_chart(theme, log, float(results[0]["mae"]))
         figures[f"results-{mode}"] = results_chart(theme, results)
     for name, content in figures.items():

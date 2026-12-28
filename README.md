@@ -14,14 +14,10 @@ The separate test videos have not been used yet, so these are validation results
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/what-is-ef-dark.svg">
-  <img src="docs/figures/what-is-ef-light.svg" width="100%" alt="Two beating hearts. One empties from 100 to 40 ml with each beat, an EF of 60%. The other only empties from 100 to 75 ml, an EF of 25%.">
+  <img src="docs/figures/what-is-ef-light.svg" width="100%" alt="A real ultrasound of a beating heart with the left ventricle marked. A healthy example empties from 100 to 40 ml, an EF of 60%. A weak one from 100 to 75 ml, an EF of 25%.">
 </picture>
 
-A real ultrasound shows the same view. The left ventricle is the large dark chamber at the upper right:
-
-<img src="docs/figures/real-scan.gif" width="480" alt="Real ultrasound of a beating heart, showing all four chambers">
-
-*[Heart ultrasound](https://commons.wikimedia.org/wiki/File:Ultrasound_of_human_heart_apical_4-cahmber_view.gif) by Fruehaufsteher2, Wikimedia Commons, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), unchanged. It is not from the dataset used here.*
+*The [heart ultrasound](https://commons.wikimedia.org/wiki/File:Ultrasound_of_human_heart_apical_4-cahmber_view.gif) in the figures is by Fruehaufsteher2, Wikimedia Commons, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). It is cropped and retimed, and the figures that contain it are shared under the same license. It is not from the dataset used here.*
 
 ## How it works
 
@@ -44,6 +40,8 @@ The network is R(2+1)D-18. It first learned to recognize actions in everyday vid
 | Always guess the average | 9.18 | 8.76 to 9.65 | 12.31 | 0.00 |
 | One clip per video | 5.16 | 4.89 to 5.41 | 6.94 | 0.68 |
 | **Average of 5 clips** | **5.03** | **4.77 to 5.27** | **6.75** | **0.70** |
+
+Averaging 15 clips instead of 5 gives 5.02, which is no real gain for three times the work.
 
 **For comparison,** the [EchoNet-Dynamic paper](https://www.nature.com/articles/s41586-020-2145-8) reports 4.1 on the test videos, averaging over every heartbeat. That is a different set of videos, so the two numbers can't be compared directly yet.
 

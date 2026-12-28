@@ -3,6 +3,7 @@
 *.avi
 *.csv
 !/results/training_log.csv
+!/results/validation.csv
 *.zip
 *.pt
 *.pth

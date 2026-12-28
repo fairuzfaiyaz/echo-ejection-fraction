@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="Heart pumping strength from ultrasound video: 5.03 points average error on 1,288 validation videos" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<style>
+.b-v { transform-origin: 32px 212px; animation-name: b-v; animation-duration:1.3s;animation-iteration-count:infinite;animation-timing-function:ease-in-out; }
+.b-r { transform-origin: -46px 212px; animation-name: b-v; animation-duration:1.3s;animation-iteration-count:infinite;animation-timing-function:ease-in-out; }
+.b-a { transform-origin: 38px 224px; animation-name: b-a; animation-duration:1.3s;animation-iteration-count:infinite;animation-timing-function:ease-in-out; }
+.b-b { transform-origin: -44px 224px; animation-name: b-a; animation-duration:1.3s;animation-iteration-count:infinite;animation-timing-function:ease-in-out; }
+.b-l { animation-name: b-l; animation-duration:1.3s;animation-iteration-count:infinite;animation-timing-function:ease-in-out; }
+.b-m { animation-name: b-m; animation-duration:1.3s;animation-iteration-count:infinite;animation-timing-function:ease-in-out; }
+@keyframes b-v { 0%, 12%, 100% { transform: scale(1); } 45% { transform: scale(0.737); } }
+@keyframes b-a { 0%, 12%, 100% { transform: scale(0.855); } 45% { transform: scale(1.145); } }
+@keyframes b-l { 0%, 48% { transform: rotate(0); } 62%, 82% { transform: rotate(-50deg); }
+  100% { transform: rotate(0); } }
+@keyframes b-m { 0%, 48% { transform: rotate(0); } 62%, 82% { transform: rotate(50deg); }
+  100% { transform: rotate(0); } }
+.ecg { animation: ecg 1.3s linear infinite; }
+@keyframes ecg { to { transform: translateX(-170px); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a1020"/>
+<stop offset="1" stop-color="#13233f"/></linearGradient>
+<clipPath id="card"><rect width="1280" height="420" rx="18"/></clipPath>
+<linearGradient id="fade"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.25" stop-color="#fff"/>
+<stop offset="0.85" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<mask id="ends"><rect x="72" y="310" width="730" height="110" fill="url(#fade)"/></mask></defs>
+<g clip-path="url(#card)"><rect width="1280" height="420" fill="url(#bg)"/>
+<defs>
+<clipPath id="b-fan"><path d="M0 0 L210.8 260.3 A335 335 0 0 1 -210.8 260.3 Z"/></clipPath>
+<radialGradient id="b-tissue" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="335">
+<stop offset="0" stop-color="#6d8db5"/><stop offset="0.55" stop-color="#35506f"/><stop offset="1" stop-color="#14233a"/>
+</radialGradient>
+<filter id="b-speckle" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise"
+ baseFrequency="0.10 0.22" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 0.75  0 0 0 0 0.87  0 0 0 0 1
+ 2.6 0 0 0 -1.05"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<filter id="b-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter>
+</defs>
+<g transform="translate(1015 22) scale(1.13)"><g clip-path="url(#b-fan)">
+<path d="M0 0 L210.8 260.3 A335 335 0 0 1 -210.8 260.3 Z" fill="url(#b-tissue)"/><path d="M0 0 L210.8 260.3 A335 335 0 0 1 -210.8 260.3 Z" filter="url(#b-speckle)" opacity="0.55"/>
+<g fill="none" stroke="#a9c9f0" stroke-width="17" stroke-linejoin="round" opacity="0.5" filter="url(#b-soft)"><g class="b-v"><path d="M34 64 C62 66 82 120 80 172 C79 194 76 206 70 212 L4 212 C-2 196 -2 160 4 124 C10 88 20 64 34 64 Z"/></g><g class="b-r"><path d="M-20 104 C-14 130 -16 180 -14 212 L-70 212 C-84 190 -74 150 -52 124 C-40 110 -26 100 -20 104 Z"/></g><g class="b-a"><path d="M8 224 L68 224 C84 240 82 286 60 298 C40 306 16 302 6 288 C-2 272 0 240 8 224 Z"/></g><g class="b-b"><path d="M-70 224 L-18 224 C-10 242 -12 278 -26 290 C-46 300 -72 292 -80 272 C-84 252 -80 236 -70 224 Z"/></g></g>
+<g fill="#050a14" filter="url(#b-soft)"><g class="b-v"><path d="M34 64 C62 66 82 120 80 172 C79 194 76 206 70 212 L4 212 C-2 196 -2 160 4 124 C10 88 20 64 34 64 Z"/></g><g class="b-r"><path d="M-20 104 C-14 130 -16 180 -14 212 L-70 212 C-84 190 -74 150 -52 124 C-40 110 -26 100 -20 104 Z"/></g><g class="b-a"><path d="M8 224 L68 224 C84 240 82 286 60 298 C40 306 16 302 6 288 C-2 272 0 240 8 224 Z"/></g><g class="b-b"><path d="M-70 224 L-18 224 C-10 242 -12 278 -26 290 C-46 300 -72 292 -80 272 C-84 252 -80 236 -70 224 Z"/></g></g>
+<g class="b-v"><path d="M34 64 C62 66 82 120 80 172 C79 194 76 206 70 212 L4 212 C-2 196 -2 160 4 124 C10 88 20 64 34 64 Z" fill="#338ced" fill-opacity="0.16" stroke="#6db3ff" stroke-width="3"/></g>
+<g transform="translate(4 216)"><path class="b-m" d="M0 0 Q16 -1 31 6" fill="none" stroke="#dcebff" stroke-width="3.5" stroke-linecap="round"/></g>
+<g transform="translate(72 216)"><path class="b-l" d="M0 0 Q-18 -1 -35 6" fill="none" stroke="#dcebff" stroke-width="3.5" stroke-linecap="round"/></g>
+<g transform="translate(-72 216)"><path class="b-m" d="M0 0 Q14 -1 27 5" fill="none" stroke="#dcebff" stroke-width="3.5" stroke-linecap="round"/></g>
+<g transform="translate(-16 216)"><path class="b-l" d="M0 0 Q-14 -1 -27 5" fill="none" stroke="#dcebff" stroke-width="3.5" stroke-linecap="round"/></g>
+</g></g>
+<text x="72.0" y="118.0" font-size="50" fill="#ffffff" text-anchor="start" font-weight="700" >Heart pumping strength</text>
+<text x="72.0" y="160.0" font-size="21" fill="#b9c8df" text-anchor="start" font-weight="400" >A neural network that watches a heart ultrasound and estimates</text>
+<text x="72.0" y="189.0" font-size="21" fill="#b9c8df" text-anchor="start" font-weight="400" >how much blood each beat pumps out. Trained on a 4 GB graphics card.</text>
+<text x="72.0" y="264.0" font-size="34" fill="#ffffff" text-anchor="start" font-weight="700" >5.03 points</text><text x="72.0" y="292.0" font-size="17" fill="#8fa6c6" text-anchor="start" font-weight="400" >average error</text><text x="352.0" y="264.0" font-size="34" fill="#ffffff" text-anchor="start" font-weight="700" >1,288 videos</text><text x="352.0" y="292.0" font-size="17" fill="#8fa6c6" text-anchor="start" font-weight="400" >used to check it</text><text x="606.0" y="264.0" font-size="34" fill="#ffffff" text-anchor="start" font-weight="700" >12 hours</text><text x="606.0" y="292.0" font-size="17" fill="#8fa6c6" text-anchor="start" font-weight="400" >to train it</text><g mask="url(#ends)"><g transform="translate(72 372)"><path class="ecg" d="M-170 0h52 q8 -13 16 0 h12 l5 7 l9 -58 l10 74 l7 -23 h16 q14 -24 28 0 h15h52 q8 -13 16 0 h12 l5 7 l9 -58 l10 74 l7 -23 h16 q14 -24 28 0 h15h52 q8 -13 16 0 h12 l5 7 l9 -58 l10 74 l7 -23 h16 q14 -24 28 0 h15h52 q8 -13 16 0 h12 l5 7 l9 -58 l10 74 l7 -23 h16 q14 -24 28 0 h15h52 q8 -13 16 0 h12 l5 7 l9 -58 l10 74 l7 -23 h16 q14 -24 28 0 h15h52 q8 -13 16 0 h12 l5 7 l9 -58 l10 74 l7 -23 h16 q14 -24 28 0 h15" fill="none"
+ stroke="#6db3ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g></g></g>
+</svg>

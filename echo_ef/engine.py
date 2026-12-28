@@ -10,11 +10,12 @@ def pick_device(name=None):
     return torch.device(name or ("cuda" if torch.cuda.is_available() else "cpu"))
 
 
-def train_epoch(model, loader, optimizer, scaler, device, accumulate, amp=False):
-    """One pass over the training clips. Returns the mean squared error.
+def train_epoch(model, loader, optimizer, scaler, device, accumulate, clip_norm=1.0, amp=False):
+    """One pass over the training clips. Returns the mean squared error in EF points.
 
     Gradients of `accumulate` small batches are averaged before each optimizer step, so the
-    step matches one large batch. The loader must yield full batches (drop_last=True).
+    step matches one large batch. The gradient is then clipped to `clip_norm`: without that, the
+    first steps on this network are large enough to stop it from learning at all. The loader must yield full batches (drop_last=True).
     """
     model.train()
     total, seen = 0.0, 0
@@ -30,8 +31,10 @@ def train_epoch(model, loader, optimizer, scaler, device, accumulate, amp=False)
         if not torch.isfinite(loss):
             hint = " Run again without --amp." if amp else " Try a lower --lr."
             raise RuntimeError(f"The loss became {loss.item()} at batch {i}.{hint}")
-        scaler.scale(loss / accumulate).backward()
+        scaler.scale(loss / model.ef_std**2 / accumulate).backward()
         if (i + 1) % accumulate == 0:
+            scaler.unscale_(optimizer)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), clip_norm)
             scaler.step(optimizer)
             scaler.update()
             optimizer.zero_grad(set_to_none=True)

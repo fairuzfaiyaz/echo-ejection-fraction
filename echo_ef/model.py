@@ -12,15 +12,19 @@ class EFModel(nn.Module):
     Batch norm always uses its stored statistics. A 4 GB card only fits a few clips at a
     time, which is too few to estimate them. It also makes gradient accumulation over
     small batches equal to one large batch.
+
+    The last layer predicts how many standard deviations a video is from the average training
+    EF. `forward` converts that to percent.
     """
 
-    def __init__(self, pretrained=True, initial_ef=0.0, grad_checkpoint=False):
+    def __init__(self, pretrained=True, ef_mean=0.0, ef_std=1.0, grad_checkpoint=False):
         super().__init__()
         weights = R2Plus1D_18_Weights.KINETICS400_V1 if pretrained else None
         self.net = r2plus1d_18(weights=weights)
         self.net.fc = nn.Linear(self.net.fc.in_features, 1)
-        # Start from the average EF instead of making the network climb up from zero.
-        nn.init.constant_(self.net.fc.bias, initial_ef)
+        nn.init.zeros_(self.net.fc.bias)
+        self.register_buffer("ef_mean", torch.tensor(float(ef_mean)))
+        self.register_buffer("ef_std", torch.tensor(float(ef_std)))
         self.grad_checkpoint = grad_checkpoint
 
     def train(self, mode=True):
@@ -38,4 +42,5 @@ class EFModel(nn.Module):
                 x = checkpoint(stage, x, use_reentrant=False)
             else:
                 x = stage(x)
-        return net.fc(net.avgpool(x).flatten(1)).squeeze(1)
+        scaled = net.fc(net.avgpool(x).flatten(1)).squeeze(1)
+        return self.ef_mean + self.ef_std * scaled

@@ -13,7 +13,7 @@ from echo_ef.synthetic import make_dataset
 
 def fresh_model(**options):
     torch.manual_seed(0)
-    return EFModel(pretrained=False, initial_ef=50.0, **options)
+    return EFModel(pretrained=False, ef_mean=50.0, ef_std=10.0, **options)
 
 
 @pytest.fixture(scope="module")
@@ -33,7 +33,7 @@ def options(dataset, out, *extra):
 def test_model_gives_one_number_per_clip_near_the_starting_ef():
     out = fresh_model()(torch.randn(2, 3, 8, 32, 32))
     assert out.shape == (2,)
-    assert (out - 50).abs().max() < 10
+    assert (out - 50).abs().max() < 20
 
 
 def test_batch_norm_statistics_stay_fixed_while_weights_train():
@@ -61,6 +61,17 @@ def test_memory_savers_do_not_change_the_training_step(micro_batch, grad_checkpo
     assert loss == pytest.approx(full_loss, rel=1e-4)
     for a, b in zip(model.parameters(), full_model.parameters(), strict=True):
         torch.testing.assert_close(a, b, rtol=1e-4, atol=1e-5)
+
+
+def test_gradient_is_clipped():
+    data = TensorDataset(torch.randn(2, 3, 8, 32, 32), torch.tensor([0.0, 100.0]))
+    model = fresh_model()
+    before = [p.detach().clone() for p in model.parameters()]
+    optimizer = torch.optim.SGD(model.parameters(), lr=1.0)
+    scaler = torch.amp.GradScaler("cpu", enabled=False)
+    train_epoch(model, DataLoader(data, 2), optimizer, scaler, torch.device("cpu"), 1, clip_norm=0.01)
+    moved = torch.stack([(a - b).norm() for a, b in zip(before, model.parameters(), strict=True)]).norm()
+    assert moved.item() == pytest.approx(0.01, rel=0.01)
 
 
 def test_nan_loss_stops_training():

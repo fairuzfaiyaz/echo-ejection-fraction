@@ -27,7 +27,8 @@ def parse_args(argv=None):
     p.add_argument("--out", default="runs/ef", help="folder for checkpoints and the log")
     p.add_argument("--resume", action="store_true", help="continue the run in --out")
     p.add_argument("--epochs", type=int, default=45)
-    p.add_argument("--lr", type=float, default=1e-4)
+    p.add_argument("--lr", type=float, default=3e-3)
+    p.add_argument("--clip-norm", type=float, default=1.0, help="largest allowed gradient norm")
     p.add_argument("--lr-step", type=int, default=15, help="divide the learning rate by 10 every N epochs")
     p.add_argument("--weight-decay", type=float, default=1e-4)
     p.add_argument("--batch-size", type=int, default=20, help="clips per optimizer step")
@@ -83,15 +84,15 @@ def main(argv=None):
         changed = [k for k in config if k not in RESUME_MAY_CHANGE and config[k] != state["config"].get(k)]
         if changed:
             raise SystemExit(f"These options differ from the run being resumed: {', '.join(changed)}")
-        mean, std, train_mean_ef = state["mean"], state["std"], state["train_mean_ef"]
+        mean, std = state["mean"], state["std"]
     else:
         print("Measuring the brightness of a sample of training videos...")
         mean, std = channel_stats(train_files["path"], seed=args.seed)
-        train_mean_ef = float(train_files["EF"].mean())
+    train_mean_ef, train_std_ef = float(train_files["EF"].mean()), float(train_files["EF"].std())
 
     torch.manual_seed(args.seed)
     pretrained = not args.no_pretrained and state is None
-    model = EFModel(pretrained, train_mean_ef, args.grad_checkpoint).to(device)
+    model = EFModel(pretrained, train_mean_ef, train_std_ef, args.grad_checkpoint).to(device)
     optimizer = torch.optim.SGD(model.parameters(), lr=args.lr, momentum=0.9, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.StepLR(optimizer, args.lr_step)
     scaler = torch.amp.GradScaler(device.type, enabled=args.amp)
@@ -125,7 +126,7 @@ def main(argv=None):
         train_loader = DataLoader(train_data, args.micro_batch, shuffle=True, drop_last=True, **loader_options)
         lr = scheduler.get_last_lr()[0]
         train_mse = train_epoch(
-            model, train_loader, optimizer, scaler, device, args.batch_size // args.micro_batch, args.amp
+            model, train_loader, optimizer, scaler, device, args.batch_size // args.micro_batch, args.clip_norm, args.amp
         )
         scheduler.step()
         clip_predictions, truth = predict(model, val_loader, device, args.micro_batch, args.amp)

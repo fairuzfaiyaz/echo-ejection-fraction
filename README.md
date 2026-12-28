@@ -80,10 +80,10 @@ For reference, the [EchoNet-Dynamic paper](https://www.nature.com/articles/s4158
 1. **Clips.** Training sees 32 frames, every second one, from a new random start each epoch. Short videos are padded with black frames.
 2. **Normalization.** Each color channel is standardized with the mean and standard deviation of 128 training videos.
 3. **Augmentation.** Each clip is shifted by up to 12 pixels, as in the paper's code.
-4. **Loss.** Mean squared error on EF in percent. The output starts at the average training EF.
+4. **Loss.** Mean squared error on EF. The output starts at the average training EF, and gradients are clipped, because without clipping the network got stuck at predicting the average.
 5. **Model selection.** The epoch with the lowest validation MAE is kept. Test videos are never read during training.
 
-**Fitting in 4 GB.** Two clips go through the GPU at a time, and gradients are added up over 10 such batches before each update, which gives the same update as a batch of 20. For that to hold, batch normalization keeps its pretrained statistics instead of estimating them from two clips. This differs from the paper's training. Half precision (`--amp`) is off by default because some GTX 16-series cards [produce NaN with it](https://github.com/pytorch/pytorch/issues/58123).
+**Fitting in 4 GB.** Two clips go through the GPU at a time, and gradients are added up over 10 such batches before each update, which gives the same update as a batch of 20. For that to hold, batch normalization keeps its pretrained statistics instead of estimating them from two clips. This, the clipping and the higher learning rate differ from the paper's training. Half precision (`--amp`) is off by default because some GTX 16-series cards [produce NaN with it](https://github.com/pytorch/pytorch/issues/58123).
 
 ## Tests
 

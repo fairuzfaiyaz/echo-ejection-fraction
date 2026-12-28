@@ -2,6 +2,10 @@
 
 A 3D video CNN watches an echocardiogram of a beating heart and estimates its **ejection fraction (EF)**: the share of blood the left ventricle pumps out with each beat, as a percentage.
 
+![Two simulated beating hearts, one with an EF of 60% and one with an EF of 25%](docs/hearts.gif)
+
+*Simulated animation. The dataset's terms do not allow sharing patient scans.*
+
 | | |
 |---|---|
 | Task | Regression from video to one number |
@@ -14,12 +18,15 @@ A 3D video CNN watches an echocardiogram of a beating heart and estimates its **
 
 Validation split, 1,288 videos:
 
-| | MAE (EF points) |
-|---|---|
-| Always predicting the average training EF | 9.18 |
-| This model, average of 3 clips per video | **5.04** |
+| | MAE (EF points) | 95% interval | RMSE | R² |
+|---|---|---|---|---|
+| Always predicting the average training EF | 9.18 | 8.76 to 9.65 | 12.31 | 0.00 |
+| This model, one clip per video | 5.16 | 4.89 to 5.41 | 6.94 | 0.68 |
+| This model, average of 5 clips per video | **5.03** | 4.77 to 5.27 | 6.75 | 0.70 |
 
-This is the best of 15 epochs, chosen on the same validation videos, so it may be slightly optimistic. The test split has not been used yet. Training took about 12 hours on a GTX 1650 with 4 GB.
+![Validation error by epoch: it falls from 6.43 to a best of 5.04, against 9.18 for always guessing the average](docs/training.svg)
+
+The model is the best of 15 epochs, chosen on the same validation videos, so its score may be slightly optimistic. The test split has not been used yet. Training took about 12 hours on a GTX 1650 with 4 GB. The numbers behind the chart are in [training_log.csv](results/training_log.csv).
 
 This is a learning project, not a medical device.
 
@@ -86,6 +93,8 @@ For reference, the [EchoNet-Dynamic paper](https://www.nature.com/articles/s4158
 
 ## How it works
 
+![Video, clips, R(2+1)D-18, average over clips, ejection fraction](docs/pipeline.svg)
+
 1. **Clips.** Training sees 32 frames, every second one, from a new random start each epoch. Short videos are padded with black frames.
 2. **Normalization.** Each color channel is standardized with the mean and standard deviation of 128 training videos.
 3. **Augmentation.** Each clip is shifted by up to 12 pixels, as in the paper's code.
@@ -93,6 +102,10 @@ For reference, the [EchoNet-Dynamic paper](https://www.nature.com/articles/s4158
 5. **Model selection.** The epoch with the lowest validation MAE is kept. Test videos are never read during training.
 
 **Fitting in 4 GB.** Two clips go through the GPU at a time, and gradients are added up over 10 such batches before each update, which gives the same update as a batch of 20. For that to hold, batch normalization keeps its pretrained statistics instead of estimating them from two clips. This, the clipping and the higher learning rate differ from the paper's training. Half precision (`--amp`) is off by default because some GTX 16-series cards [produce NaN with it](https://github.com/pytorch/pytorch/issues/58123).
+
+## Figures
+
+`python scripts/make_figures.py` redraws the figures on this page.
 
 ## Tests
 

@@ -2,6 +2,7 @@
 # so videos, CSVs, weights and per-video predictions never enter git.
 *.avi
 *.csv
+!/results/training_log.csv
 *.zip
 *.pt
 *.pth

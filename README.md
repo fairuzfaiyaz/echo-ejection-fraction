@@ -10,7 +10,16 @@ A 3D video CNN watches an echocardiogram of a beating heart and estimates its **
 | Metric | Mean absolute error (MAE) in EF percentage points |
 | Hardware target | One 4 GB GPU (GTX 1650) |
 
-**Status:** the training and evaluation code is ready. Results on the real dataset will be added after training.
+## Results so far
+
+Validation split, 1,288 videos:
+
+| | MAE (EF points) |
+|---|---|
+| Always predicting the average training EF | 9.18 |
+| This model, average of 3 clips per video | **5.04** |
+
+This is the best of 15 epochs, chosen on the same validation videos, so it may be slightly optimistic. The test split has not been used yet. Training took about 12 hours on a GTX 1650 with 4 GB.
 
 This is a learning project, not a medical device.
 
@@ -60,10 +69,10 @@ Start with a short trial on 200 videos per split, then run the full training:
 
 ```bash
 python -m echo_ef.train --data path/to/EchoNet-Dynamic --out runs/trial --limit 200 --epochs 2
-python -m echo_ef.train --data path/to/EchoNet-Dynamic --out runs/ef
+python -m echo_ef.train --data path/to/EchoNet-Dynamic --out runs/ef --epochs 15 --lr-step 6
 ```
 
-A full run takes many hours on a small GPU. A checkpoint is saved after every epoch, so you can stop at any time and continue later with the same command plus `--resume`. If the GPU runs out of memory, add `--grad-checkpoint`, or use `--micro-batch 1`.
+The second command gave the results above, at about 50 minutes per epoch on a GTX 1650. A checkpoint is saved after every epoch, so you can stop at any time and continue later with the same command plus `--resume`. If the GPU runs out of memory, add `--grad-checkpoint`, or use `--micro-batch 1`.
 
 ## Evaluate
 

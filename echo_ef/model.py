@@ -6,6 +6,14 @@ from torch.utils.checkpoint import checkpoint
 from torchvision.models.video import R2Plus1D_18_Weights, r2plus1d_18
 
 
+def load_checkpoint(path, device):
+    """Read a trained model. Returns it with the rest of the checkpoint (mean, std, config)."""
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    model = EFModel(pretrained=False)
+    model.load_state_dict(state["model"])
+    return model.to(device).eval(), state
+
+
 class EFModel(nn.Module):
     """Video network pretrained on Kinetics-400 with its classifier replaced by one output.
 

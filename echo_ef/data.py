@@ -52,13 +52,28 @@ def load_file_list(data_dir):
     return files
 
 
-def load_video(path):
-    """Read a video into a uint8 RGB array of shape (channels, frames, height, width)."""
+def square(frame, size):
+    """Cut the largest centered square out of a frame and resize it."""
+    height, width = frame.shape[:2]
+    side = min(height, width)
+    top, left = (height - side) // 2, (width - side) // 2
+    frame = frame[top : top + side, left : left + side]
+    if side == size:
+        return frame
+    return cv2.resize(frame, (size, size), interpolation=cv2.INTER_AREA if side > size else cv2.INTER_CUBIC)
+
+
+def load_video(path, size=None):
+    """Read a video into a uint8 RGB array of shape (channels, frames, height, width).
+
+    With `size`, frames are cropped and resized to that square while reading. The dataset's
+    videos are already 112 x 112, so only videos from elsewhere need it.
+    """
     capture = cv2.VideoCapture(str(path))
     frames = []
     ok, frame = capture.read()
     while ok:
-        frames.append(frame)
+        frames.append(frame if size is None else square(frame, size))
         ok, frame = capture.read()
     capture.release()
     if not frames:

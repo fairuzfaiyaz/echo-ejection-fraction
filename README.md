@@ -1,2 +1,94 @@
-# echo-ejection-fraction
-Estimating heart pumping strength (ejection fraction) from echocardiogram videos with a 3D video CNN
+# Heart pumping strength from ultrasound video
+
+A 3D video CNN watches an echocardiogram of a beating heart and estimates its **ejection fraction (EF)**: the share of blood the left ventricle pumps out with each beat, as a percentage.
+
+| | |
+|---|---|
+| Task | Regression from video to one number |
+| Data | [EchoNet-Dynamic](https://echonet.github.io/dynamic/), 10,030 echocardiogram videos from Stanford |
+| Model | R(2+1)D-18 pretrained on Kinetics-400, with one output |
+| Metric | Mean absolute error (MAE) in EF percentage points |
+| Hardware target | One 4 GB GPU (GTX 1650) |
+
+**Status:** the training and evaluation code is ready. Results on the real dataset will be added after training.
+
+This is a learning project, not a medical device.
+
+## Setup
+
+Needs Python 3.11 or newer.
+
+```bash
+git clone https://github.com/fairuzfaiyaz/echo-ejection-fraction
+cd echo-ejection-fraction
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # Linux
+```
+
+On **Windows**, install the CUDA build of PyTorch first, because the default one cannot use the GPU:
+
+```bash
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu132
+```
+
+If that address stops working, take the current command from [pytorch.org](https://pytorch.org/get-started/locally/). Then, on either system:
+
+```bash
+pip install -r requirements.txt
+python -m echo_ef.check_gpu
+```
+
+`check_gpu` needs no data. It tries several batch sizes and reports which ones fit on the GPU and roughly how long an epoch will take.
+
+## Data
+
+Request access from the [EchoNet-Dynamic page](https://echonet.github.io/dynamic/) and extract the zip. `--data` is the folder that contains `FileList.csv` and `Videos/`.
+
+The terms of use allow personal, non-commercial research and forbid sharing any part of the data. The `.gitignore` keeps videos, CSV files, model weights and predictions out of this repository.
+
+To try the code without the real data, make a small fake dataset of beating ellipses:
+
+```bash
+python -m echo_ef.synthetic --out synthetic_data
+python -m echo_ef.train --data synthetic_data --out runs/trial --epochs 1
+```
+
+## Train
+
+Start with a short trial on 200 videos per split, then run the full training:
+
+```bash
+python -m echo_ef.train --data path/to/EchoNet-Dynamic --out runs/trial --limit 200 --epochs 2
+python -m echo_ef.train --data path/to/EchoNet-Dynamic --out runs/ef
+```
+
+A full run takes many hours on a small GPU. A checkpoint is saved after every epoch, so you can stop at any time and continue later with the same command plus `--resume`. If the GPU runs out of memory, add `--grad-checkpoint`, or use `--micro-batch 1`.
+
+## Evaluate
+
+```bash
+python -m echo_ef.evaluate --data path/to/EchoNet-Dynamic --checkpoint runs/ef/best.pt
+```
+
+This prints the MAE, RMSE and R² on the validation split for three predictors: the average of 5 clips per video, a single clip, and a baseline that always answers with the average training EF. Add `--split test` once, after all choices are final.
+
+For reference, the [EchoNet-Dynamic paper](https://www.nature.com/articles/s41586-020-2145-8) reports a test MAE of 4.1, averaging over every heartbeat in the video.
+
+## How it works
+
+1. **Clips.** Training sees 32 frames, every second one, from a new random start each epoch. Short videos are padded with black frames.
+2. **Normalization.** Each color channel is standardized with the mean and standard deviation of 128 training videos.
+3. **Augmentation.** Each clip is shifted by up to 12 pixels, as in the paper's code.
+4. **Loss.** Mean squared error on EF in percent. The output starts at the average training EF.
+5. **Model selection.** The epoch with the lowest validation MAE is kept. Test videos are never read during training.
+
+**Fitting in 4 GB.** Two clips go through the GPU at a time, and gradients are added up over 10 such batches before each update, which gives the same update as a batch of 20. For that to hold, batch normalization keeps its pretrained statistics instead of estimating them from two clips. This differs from the paper's training. Half precision (`--amp`) is off by default because some GTX 16-series cards [produce NaN with it](https://github.com/pytorch/pytorch/issues/58123).
+
+## Tests
+
+```bash
+python -m pytest
+```
+
+The tests use generated videos, so they need neither the dataset nor a GPU.

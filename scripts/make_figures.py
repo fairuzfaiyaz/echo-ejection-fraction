@@ -121,7 +121,7 @@ def banner(results, scan, frames):
 @keyframes ecg {{ to {{ transform: translateX(-{width_per_beat}px); }} }}"""
     stats = [
         (72, f"{float(best['mae']):.2f} points", "average error"),
-        (352, "1,288 videos", "used to check it"),
+        (352, "1,277 videos", "it had never seen"),
         (606, "12 hours", "to train it"),
     ]
     body = f"""<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a1020"/>
@@ -140,7 +140,7 @@ def banner(results, scan, frames):
         body += text(x, 264, value, 34, "#ffffff", weight=700) + text(x, 292, label, 17, "#8fa6c6")
     body += f"""<g mask="url(#ends)"><g transform="translate(72 372)"><path class="ecg" d="{trace}" fill="none"
  stroke="#6db3ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g></g></g>"""
-    label = f"Heart pumping strength from ultrasound video: {best['mae']} points average error on 1,288 validation videos"
+    label = f"Heart pumping strength from ultrasound video: {best['mae']} points average error on 1,277 new videos"
     return document(1280, 420, label, css, body)
 
 
@@ -287,7 +287,7 @@ def results_chart(t, results):
     left, scale, css = 220, 52, ""
     cut = 100 * (1 - float(results[-1]["mae"]) / float(results[0]["mae"]))
     body = text(8, 28, f"The model cuts the error by {cut:.0f}%", 19, t["ink"], weight=600)
-    body += text(8, 52, "Average error in EF points on 1,288 validation videos. Shorter is better.", 14, t["muted"])
+    body += text(8, 52, "Average error in EF points on 1,277 test videos the model had never seen. Shorter is better.", 14, t["muted"])
     for i, row in enumerate(results):
         top, value, final = 78 + i * 42, float(row["mae"]), i == len(results) - 1
         css += chart_loop(f"bar{i}", 2 + 3 * i, 14 + 3 * i, "transform: scaleX(0);", "transform: scaleX(1);")
@@ -306,14 +306,14 @@ def results_chart(t, results):
 
 
 def main():
-    results, log = read("validation.csv"), read("training_log.csv")
+    validation, test, log = read("validation.csv"), read("test.csv"), read("training_log.csv")
     scan = scan_sprite()
-    figures = {"banner": banner(results, *scan)}
+    figures = {"banner": banner(test, *scan)}
     for mode, theme in THEMES.items():
         figures[f"what-is-ef-{mode}"] = explainer(theme, *scan)
         figures[f"pipeline-{mode}"] = pipeline(theme, *scan)
-        figures[f"training-{mode}"] = training_chart(theme, log, float(results[0]["mae"]))
-        figures[f"results-{mode}"] = results_chart(theme, results)
+        figures[f"training-{mode}"] = training_chart(theme, log, float(validation[0]["mae"]))
+        figures[f"results-{mode}"] = results_chart(theme, test)
     for name, content in figures.items():
         (FIGURES / f"{name}.svg").write_text(content, encoding="utf-8", newline="\n")
 

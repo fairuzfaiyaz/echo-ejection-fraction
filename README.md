@@ -1,12 +1,12 @@
-![Heart pumping strength from ultrasound video: 5.03 points average error on 1,288 validation videos, about 12 hours to train](docs/figures/banner.svg)
+![Heart pumping strength from ultrasound video: 5.02 points average error on 1,277 new videos, about 12 hours to train](docs/figures/banner.svg)
 
 Doctors measure how strongly a heart pumps with a number called the **ejection fraction (EF)**: the percentage of blood that leaves the left ventricle with each beat. This project trains a video network to estimate it straight from an ultrasound video.
 
-- **It beats the baseline clearly:** the average error is **5.03 EF points** on 1,288 validation videos. Always guessing the average EF gives 9.18.
+- **Tested on new videos:** the average error is **5.02 EF points** on 1,277 videos the model had never seen. Always guessing the average EF gives 9.01.
 - **It watches motion, not pictures:** the network reads 32 frames at a time and averages its guesses from five parts of the video.
 - **Trained at home:** 15 epochs took about 12 hours on one 4 GB GTX 1650.
 
-The separate test videos have not been used yet, so these are validation results. This is a research and portfolio project, not a medical device.
+This is a research and portfolio project, not a medical device.
 
 [What EF means](#what-ef-means) · [How it works](#how-it-works) · [Results](#results) · [Training](#training) · [Limits](#limits) · [Run it](#run-it)
 
@@ -32,18 +32,18 @@ The network is R(2+1)D-18. It first learned to recognize actions in everyday vid
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/results-dark.svg">
-  <img src="docs/figures/results-light.svg" width="100%" alt="Average error in EF points: always guessing the average 9.18, one clip per video 5.16, average of five clips 5.03.">
+  <img src="docs/figures/results-light.svg" width="100%" alt="Average error in EF points: always guessing the average 9.01, one clip per video 5.14, average of five clips 5.02.">
 </picture>
 
-| On 1,288 validation videos | Average error | 95% interval | RMSE | R² |
-|---|---|---|---|---|
-| Always guess the average | 9.18 | 8.76 to 9.65 | 12.31 | 0.00 |
-| One clip per video | 5.16 | 4.89 to 5.41 | 6.94 | 0.68 |
-| **Average of 5 clips** | **5.03** | **4.77 to 5.27** | **6.75** | **0.70** |
+| Average error in EF points | Test | 95% interval | RMSE | R² | Validation |
+|---|---|---|---|---|---|
+| Always guess the average | 9.01 | 8.55 to 9.47 | 12.23 | 0.00 | 9.18 |
+| One clip per video | 5.14 | 4.89 to 5.39 | 6.95 | 0.68 | 5.16 |
+| **Average of 5 clips** | **5.02** | **4.78 to 5.26** | **6.81** | **0.69** | **5.03** |
 
-Averaging 15 clips instead of 5 gives 5.02, which is no real gain for three times the work.
+The model and the number of clips were chosen on 1,288 validation videos. The 1,277 test videos were then scored once, and the result barely changed. Averaging 15 clips instead of 5 gave 5.02 in validation, no real gain for three times the work.
 
-**For comparison,** the [EchoNet-Dynamic paper](https://www.nature.com/articles/s41586-020-2145-8) reports 4.1 on the test videos, averaging over every heartbeat. That is a different set of videos, so the two numbers can't be compared directly yet.
+**For comparison,** the [EchoNet-Dynamic paper](https://www.nature.com/articles/s41586-020-2145-8) reports 4.1 on the test videos. It averages over every heartbeat, and its published code trains for 45 epochs by default. This project averages five clips and trained for 15 epochs.
 
 ## Training
 
@@ -60,7 +60,6 @@ Each epoch took about 50 minutes. The numbers for every epoch are in [training_l
 
 ## Limits
 
-- **No test score yet.** The best epoch was chosen on the same validation videos, so 5.03 may be slightly optimistic.
 - **One training run.** The intervals cover which videos were held out, not the luck of a single run.
 - **One hospital system.** All videos come from Stanford. The model hasn't been tried on videos from anywhere else.
 

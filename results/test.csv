@@ -1,0 +1,4 @@
+predictor,mae,mae_low,mae_high,rmse,r2
+Always guess the average,9.01,8.55,9.47,12.23,-0.001
+One clip per video,5.14,4.89,5.39,6.95,0.677
+Average of 5 clips,5.02,4.78,5.26,6.81,0.689

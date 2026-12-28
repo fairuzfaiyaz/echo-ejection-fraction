@@ -4,6 +4,7 @@
 *.csv
 !/results/training_log.csv
 !/results/validation.csv
+!/results/test.csv
 *.zip
 *.pt
 *.pth

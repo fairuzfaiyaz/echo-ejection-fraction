@@ -8,7 +8,7 @@ Doctors measure how strongly a heart pumps with a number called the **ejection f
 
 This is a research and portfolio project, not a medical device.
 
-[What EF means](#what-ef-means) · [How it works](#how-it-works) · [Results](#results) · [Training](#training) · [Limits](#limits) · [Run it](#run-it)
+[What EF means](#what-ef-means) · [How it works](#how-it-works) · [Results](#results) · [Training](#training) · [Limits](#limits) · [Demo](#demo) · [Run it](#run-it)
 
 ## What EF means
 
@@ -17,7 +17,7 @@ This is a research and portfolio project, not a medical device.
   <img src="docs/figures/what-is-ef-light.svg" width="100%" alt="A real ultrasound of a beating heart with the left ventricle marked. A healthy example empties from 100 to 40 ml, an EF of 60%. A weak one from 100 to 75 ml, an EF of 25%.">
 </picture>
 
-*The [heart ultrasound](https://commons.wikimedia.org/wiki/File:Ultrasound_of_human_heart_apical_4-cahmber_view.gif) in the figures is by Fruehaufsteher2, Wikimedia Commons, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). It is cropped and retimed, and the figures that contain it are shared under the same license. It is not from the dataset used here.*
+*The [heart ultrasound](https://commons.wikimedia.org/wiki/File:Ultrasound_of_human_heart_apical_4-cahmber_view.gif) in the figures and the demo picture is by Fruehaufsteher2, Wikimedia Commons, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). It is cropped and retimed, and the figures that contain it are shared under the same license. It is not from the dataset used here.*
 
 ## How it works
 
@@ -58,6 +58,18 @@ The model and the number of clips were chosen on 1,288 validation videos. The 1,
 
 Each epoch took about 50 minutes. The numbers for every epoch are in [training_log.csv](results/training_log.csv).
 
+## Demo
+
+![The demo app: a heart ultrasound on the left, the same video with an orange heatmap over the left ventricle on the right, and a predicted EF of 57%](docs/figures/demo.png)
+
+A small app shows the predicted EF for any heart video, and which parts of the picture influenced it most. It runs in your browser but stays on your own PC, so no video is uploaded anywhere. After the [setup](#run-it), with a trained model in `runs/ef/`:
+
+```powershell
+.venv\Scripts\python -m echo_ef.app
+```
+
+If you have the dataset, a button picks a random test video and compares the prediction with the experts' measurement. The heatmap is a clue to what the model uses, not proof.
+
 ## Limits
 
 - **One training run.** The intervals cover which videos were held out, not the luck of a single run.
@@ -97,10 +109,11 @@ Training saves after every epoch. Add `--resume` to continue a stopped run, or `
 | `echo_ef/model.py` | The network |
 | `echo_ef/train.py`, `echo_ef/engine.py` | Training, prediction and metrics |
 | `echo_ef/evaluate.py` | Scores a trained model |
+| `echo_ef/app.py` | The demo app |
 | `echo_ef/check_gpu.py` | Finds settings that fit your graphics card |
 | `echo_ef/synthetic.py` | Makes fake heart videos for trying the code |
 | `scripts/make_figures.py` | Draws the animated figures on this page |
-| `tests/` | 24 tests that need no dataset or graphics card (`python -m pytest`) |
+| `tests/` | 29 tests that need no dataset or graphics card (`python -m pytest`) |
 
 ## Data credit and terms
 

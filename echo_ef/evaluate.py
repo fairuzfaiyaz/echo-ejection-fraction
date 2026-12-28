@@ -11,12 +11,11 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import torch
 from torch.utils.data import DataLoader
 
 from echo_ef.data import SpreadClips, load_file_list
 from echo_ef.engine import pick_device, predict, regression_metrics
-from echo_ef.model import EFModel
+from echo_ef.model import load_checkpoint
 
 
 def parse_args(argv=None):
@@ -34,9 +33,7 @@ def parse_args(argv=None):
 def main(argv=None):
     args = parse_args(argv)
     device = pick_device(args.device)
-    state = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
-    model = EFModel(pretrained=False).to(device)
-    model.load_state_dict(state["model"])
+    model, state = load_checkpoint(args.checkpoint, device)
 
     files = load_file_list(args.data)
     files = files[files.Split == args.split.upper()]

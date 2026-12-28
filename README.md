@@ -120,3 +120,11 @@ Training saves after every epoch. Add `--resume` to continue a stopped run, or `
 The videos come from Stanford's [EchoNet-Dynamic](https://echonet.github.io/dynamic/) dataset: 10,030 heart ultrasounds, each from a different patient. The dataset isn't included here. Its terms allow personal, non-commercial research and forbid sharing the data. The trained model is for non-commercial research only as well.
 
 > Ouyang D, He B, Ghorbani A, et al. Video-based AI for beat-to-beat assessment of cardiac function. *Nature* 2020; 580:252-256.
+
+## License
+
+The code is under the [MIT license](LICENSE). It does not cover:
+
+- **The trained model** (`best.pt`): non-commercial research only, because of the dataset's terms.
+- **The heart ultrasound and the figures that contain it** (`real-scan.gif`, `banner.svg`, `what-is-ef-*.svg`, `pipeline-*.svg` and `demo.png` in `docs/figures/`): [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), scan by Fruehaufsteher2.
+- **The dataset:** not included here. Stanford's terms apply.

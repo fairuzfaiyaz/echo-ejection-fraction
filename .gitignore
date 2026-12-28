@@ -1,0 +1,19 @@
+# The EchoNet-Dynamic terms forbid redistributing any part of the data,
+# so videos, CSVs, weights and per-video predictions never enter git.
+*.avi
+*.csv
+*.zip
+*.pt
+*.pth
+*.npy
+*.npz
+/data/
+/runs/
+/synthetic_data/
+EchoNet-Dynamic*/
+
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
